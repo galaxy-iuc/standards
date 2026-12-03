@@ -373,14 +373,19 @@ the default from profile 16.04, but set the attribute explicitly. On a cluster,
 jobs killed for exceeding their memory limit are detected by Galaxy's job
 runner, whatever the value of this attribute.
 
-A tool that exits with code 0 after failing has a bug: report it upstream.
-Until it is fixed, use ``detect_errors="aggressive"``, which also fails the job
-if the phrases ``error:`` or ``exception:`` appear in the tool's standard output
-or standard error (the match is not case sensitive), and detects a few common
-out-of-memory messages in the same way. Explain the choice in a comment above
-the ``<command>`` tag. Do not use ``aggressive`` for tools that print these
-phrases during normal operation, or whose purpose is to report errors found in
-their input.
+Some tools exit with code 0 even though the job should fail: they may not
+propagate an error (a bug that should be reported upstream), or they may finish
+with a warning in situations where the output is not usable in Galaxy, for
+example when all input records were skipped. In these cases, keep ``exit_code``
+and prefer adding to ``<stdio>`` a ``<regex>`` with ``level="fatal"`` that
+matches the specific message. If the failure messages cannot be matched
+reliably, use ``detect_errors="aggressive"``, which also fails the job if the
+phrases ``error:`` or ``exception:`` appear in the tool's standard output or
+standard error (the match is not case sensitive), and detects a few common
+out-of-memory messages in the same way. In both cases, explain the choice in a
+comment above the ``<command>`` tag. Do not use ``aggressive`` for tools that
+print these phrases during normal operation, or whose purpose is to report
+errors found in their input.
 
 If a tool reports running out of memory without being killed, for example a
 Java tool that exhausts its heap, keep ``exit_code`` and add a regex with the
