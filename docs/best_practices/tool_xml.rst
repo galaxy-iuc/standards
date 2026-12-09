@@ -364,22 +364,40 @@ so:
 
 .. code:: xml
 
-    <command detect_errors="aggressive">
+    <command detect_errors="exit_code">
     ...
     </command>
 
-This will automatically fail the tool if the exit code is non-zero, or if the
-phrases ``error:`` or ``exception:`` appear in the tool's standard output or
-standard error. The match is not case sensitive. A few common out-of-memory
-messages are detected in the same way.
+This fails the job when the tool exits with a non-zero exit code. It is also
+the default from profile 16.04, but set the attribute explicitly. On a cluster,
+jobs killed for exceeding their memory limit are detected by Galaxy's job
+runner, whatever the value of this attribute.
 
-Use ``detect_errors="exit_code"`` instead when the phrase check would fail
-jobs that succeeded. The common cases are tools that print ``error:`` or
-``exception:`` to standard output or standard error during normal operation,
-and tools whose purpose is to report errors found in their input. Explain the choice in a comment
-above the ``<command>`` tag, and check that the tool returns a non-zero exit
-code when it fails. This is also the default from profile 16.04, but set the
-attribute explicitly.
+Some tools exit with code 0 even though the job should fail: they may not
+propagate an error (a bug that should be reported upstream), or they may finish
+with a warning in situations where the output is not usable in Galaxy, for
+example when all input records were skipped. In these cases, keep ``exit_code``
+and prefer adding to ``<stdio>`` a ``<regex>`` with ``level="fatal"`` that
+matches the specific message. If the failure messages cannot be matched
+reliably, use ``detect_errors="aggressive"``, which also fails the job if the
+phrases ``error:`` or ``exception:`` appear in the tool's standard output or
+standard error (the match is not case sensitive), and detects a few common
+out-of-memory messages in the same way. In both cases, explain the choice in a
+comment above the ``<command>`` tag. Do not use ``aggressive`` for tools that
+print these phrases during normal operation, or whose purpose is to report
+errors found in their input.
+
+If a tool reports running out of memory without being killed, for example a
+Java tool that exhausts its heap, keep ``exit_code`` and add a regex with the
+``fatal_oom`` level. Galaxy then reports the job as out of memory, and a
+server configured to do so resubmits it with more memory:
+
+.. code:: xml
+
+    <stdio>
+        <regex match="java.lang.OutOfMemoryError" source="both" level="fatal_oom"
+               description="Out of memory" />
+    </stdio>
 
 
 Help tag
